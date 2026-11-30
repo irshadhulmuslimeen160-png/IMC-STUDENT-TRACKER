@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prayer Tracker IMC</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- മുകളിലെ ഡാർക്ക് ടോപ്പ് ബാർ -->
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <span class="app-title">Prayer Tracker IMC</span>
+            <div class="top-logo" title="Prayer Tracker Logo">🕌</div>
+        </div>
+    </header>
+
+    <!-- നാവിഗേഷൻ ടാബുകൾ -->
+    <nav class="nav-strip">
+        <div class="nav-inner">
+            <button class="pill-btn active" onclick="switchView('submit', this)">➤ Submit</button>
+            <button class="pill-btn" onclick="switchView('tasks', this)">📋 Tasks</button>
+            <button class="pill-btn" onclick="switchView('ranks', this)">🏆 Ranks</button>
+            <button class="lock-btn" onclick="openTeacherLock()" title="Teacher Portal">🔒</button>
+        </div>
+    </nav>
+
+    <!-- TEACHER PIN LOCK SCREEN -->
+    <section id="teacher-lock-view" class="page-view pin-bg">
+        <div class="pin-container">
+            <button type="button" class="pin-back-link" onclick="switchView('submit', document.querySelector('.pill-btn'))">‹ Back</button>
+
+            <div class="pin-card">
+                <div class="shield-badge">🛡️</div>
+                <h2>Teacher Access</h2>
+                <p class="pin-subtitle">Enter your PIN to access the teacher portal</p>
+
+                <div class="pin-input-wrap">
+                    <span class="pin-lock-icon">🔒</span>
+                    <input type="password" id="teacher-pin-input" maxlength="6" placeholder="••••" inputmode="numeric">
+                </div>
+
+                <button type="button" class="btn-unlock" onclick="verifyTeacherPin()">🔓 Unlock Portal</button>
+
+                <p class="pin-footer-note">
+                    Parents should stay on the Parent Portal. Teacher access is PIN-protected.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TEACHER PORTAL -->
+    <section id="teacher-view" class="page-view">
+        <div class="portal-banner">
+            <div class="banner-inner">
+                <button class="back-circle" onclick="lockTeacherPortal()">‹</button>
+                <div class="portal-icon">★</div>
+                <div class="portal-text">
+                    <h2>Teacher Portal</h2>
+                    <p>ഇർശാദുൽ മുസ്‌ലിമീൻ ചെകിരിയൻമൂച്ചി</p>
+                </div>
+            </div>
+        </div>
+
+        <main class="container">
+            <div class="teacher-subtabs">
+                <button type="button" class="subtab-btn" onclick="switchTeacherSubtab('mark', this)">✓ Mark Prayers</button>
+                <button type="button" class="subtab-btn" onclick="switchTeacherSubtab('manage', this)">⚙ Manage</button>
+                <button type="button" class="subtab-btn active" onclick="switchTeacherSubtab('tasks', this)">📋 Tasks</button>
+                <button type="button" class="subtab-btn" onclick="switchTeacherSubtab('reviews', this)">
+                    ☑ Task Reviews <span id="badge-task-reviews" class="subtab-count pink">0</span>
+                </button>
+                <button type="button" class="subtab-btn" onclick="switchTeacherSubtab('approvals', this)">
+                    🕒 Approvals <span id="badge-approvals" class="subtab-count mint">0</span>
+                </button>
+            </div>
+
+            <div id="t-subtab-mark" class="teacher-subview hidden">
+                <div class="form-card">
+                    <h3 class="card-heading-sm">രക്ഷിതാക്കളുടെ നിസ്കാര അപ്‌ഡേറ്റുകൾ</h3>
+                    <div id="mark-prayers-list"></div>
+                </div>
+            </div>
+
+            <div id="t-subtab-manage" class="teacher-subview hidden">
+                <div class="form-card">
+                    <h3 class="card-heading-sm">Add a Class</h3>
+                    <div class="inline-add-row">
+                        <input type="text" id="new-class-input" placeholder="e.g. Grade 6">
+                        <button type="button" class="btn-green-sm" onclick="addNewClass()">+ Add</button>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <div id="manage-class-pills" class="class-pills-wrap"></div>
+
+                    <div class="inline-add-row" style="margin-top: 14px;">
+                        <input type="text" id="new-student-input" placeholder="Student name">
+                        <button type="button" class="btn-green-sm" onclick="addNewStudent()">+ Add Student</button>
+                    </div>
+
+                    <div id="manage-student-list" class="student-manage-list"></div>
+                </div>
+            </div>
+
+            <div id="t-subtab-tasks" class="teacher-subview active">
+                <div class="form-card">
+                    <div class="task-top-bar">
+                        <div>
+                            <span class="field-label" style="margin-bottom: 8px;">👥 CLASS</span>
+                            <div id="teacher-task-class-pills" class="class-pills-wrap"></div>
+                        </div>
+                        <button type="button" class="btn-green-sm" onclick="toggleNewTaskForm()">+ New Task</button>
+                    </div>
+
+                    <form id="teacher-task-form" class="new-task-drawer hidden">
+                        <h4>പുതിയ ടാസ്ക് നൽകുക</h4>
+                        <label class="field-label">വിദ്യാർത്ഥി (അല്ലെങ്കിൽ ക്ലാസ്സിലെ എല്ലാവർക്കും):</label>
+                        <select id="t-student" required>
+                            <option value="__ALL_CLASS__">ക്ലാസ്സിലെ എല്ലാ കുട്ടികൾക്കും</option>
+                        </select>
+
+                        <label class="field-label">ടാസ്ക് തലക്കെട്ട്:</label>
+                        <input type="text" id="t-title" placeholder="ഉദാ: നോട്ട് ഫുൾ ആക്കുക" required>
+
+                        <label class="field-label">സബ്-ടാസ്ക് / പാഠഭാഗം:</label>
+                        <input type="text" id="t-subtask" value="ഫിഖ്ഹ് - 13 പാഠം">
+
+                        <label class="field-label">തരം (Type):</label>
+                        <select id="t-frequency">
+                            <option value="One-time">One-time</option>
+                            <option value="Daily">Daily</option>
+                            <option value="Weekly">Weekly</option>
+                        </select>
+
+                        <label class="field-label">പോയിന്റ്:</label>
+                        <input type="number" id="t-points" value="13" min="1" max="100" required>
+
+                        <button type="submit" class="btn-submit-green">ടാസ്ക് സേവ് ചെയ്യുക</button>
+                    </form>
+                </div>
+
+                <div id="teacher-tasks-cards-list"></div>
+            </div>
+
+            <div id="t-subtab-reviews" class="teacher-subview hidden">
+                <div class="form-card">
+                    <h3 class="card-heading-sm">Task Reviews</h3>
+                    <p class="sub-hint">Tasks marked done by parents, waiting for your confirmation</p>
+                    <div id="task-reviews-list"></div>
+                </div>
+            </div>
+
+            <div id="t-subtab-approvals" class="teacher-subview hidden">
+                <div class="form-card">
+                    <h3 class="card-heading-sm">Pending Approvals</h3>
+                    <p class="sub-hint">Parent submissions awaiting your confirmation</p>
+                    <div id="pending-approvals-list"></div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- 1. PARENT PORTAL (SUBMIT VIEW - തുടക്കത്തിൽ കാണുന്ന പേജ്) -->
+    <section id="submit-view" class="page-view active">
+        <div class="portal-banner">
+            <div class="banner-inner">
+                <button class="back-circle" onclick="resetSelection()">‹</button>
+                <div class="portal-icon">👪</div>
+                <div class="portal-text">
+                    <h2>Parent Portal</h2>
+                    <p>Submit prayers & tasks for confirmation</p>
+                </div>
+            </div>
+        </div>
+
+        <main class="container">
+            <div class="points-legend">
+                <span><i class="dot green"></i> ജമാഅത്ത് <strong>5pt</strong></span>
+                <span><i class="dot yellow"></i> അദാഅ് <strong>3pt</strong></span>
+                <span><i class="dot orange"></i> ഖളാഅ് <strong>1pt</strong></span>
+            </div>
+
+            <div class="form-card">
+                <div class="field-group">
+                    <label class="field-label">👥 CLASS</label>
+                    <div id="submit-class-pills" class="class-pills-wrap"></div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">STUDENT</label>
+                    <select id="parent-student-select" onchange="loadStudentPrayerForm()">
+                        <option value="">— Select your child —</option>
+                    </select>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">📅 DATE</label>
+                    <input type="date" id="entry-date">
+                </div>
+            </div>
+
+            <!-- സ്ക്രീൻഷോട്ടിലെ മാതൃകയിലുള്ള നിസ്കാരം അടയാളപ്പെടുത്തുന്ന ഭാഗം -->
+            <div id="prayer-submit-area" class="prayer-sheet-card hidden">
+                <div class="child-header-row">
+                    <div class="child-header-left">
+                        <div id="selected-child-avatar" class="small-avatar">AS</div>
+                        <div>
+                            <h3 id="selected-child-name" class="child-title">Student Name</h3>
+                            <p class="child-subtitle">Select category for each prayer</p>
+                        </div>
+                    </div>
+                    <div class="confirmed-score-box">
+                        <span>Confirmed Score</span>
+                        <strong id="selected-child-confirmed-pts">0</strong>
+                    </div>
+                </div>
+
+                <div id="prayer-cards-container"></div>
+
+                <div class="summary-bar">
+                    <span id="prayer-selected-count">0 prayers selected</span>
+                    <strong id="prayer-total-points">0 points total</strong>
+                </div>
+
+                <button type="button" id="btn-submit-confirmation" class="btn-confirm-submit" onclick="submitPrayerEntry()">
+                    ➤ Submit for Confirmation
+                </button>
+            </div>
+        </main>
+    </section>
+
+    <!-- 2. TASKS VIEW -->
+    <section id="tasks-view" class="page-view">
+        <main class="container">
+            <div class="form-card">
+                <div class="field-group">
+                    <label class="field-label">👥 CLASS</label>
+                    <div id="task-class-pills" class="class-pills-wrap"></div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">STUDENT</label>
+                    <select id="task-student-select" onchange="renderSelectedChildTasks()">
+                        <option value="">— Select your child —</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="tasks-display-box" class="form-card tasks-empty-card">
+                <div class="empty-clipboard">📋</div>
+                <p class="empty-task-text">Select your child to see their assigned tasks.</p>
+            </div>
+        </main>
+    </section>
+
+    <!-- 3. RANKS & LEADERBOARD VIEW -->
+    <section id="ranks-view" class="page-view">
+        <div class="portal-banner">
+            <div class="banner-inner">
+                <div class="portal-icon">🏆</div>
+                <div class="portal-text">
+                    <h2>Leaderboard</h2>
+                    <p>Top performers by confirmed prayer & task points</p>
+                </div>
+            </div>
+        </div>
+
+        <main class="container">
+            <div class="podium-card">
+                <div id="podium-container" class="podium-grid"></div>
+            </div>
+
+            <div class="best-parent-strip">
+                <span>🌟 BEST PARENT:</span>
+                <strong id="best-parent-name">വിവരങ്ങൾ ലഭ്യമായിട്ടില്ല</strong>
+            </div>
+
+            <div class="rankings-card">
+                <div class="rankings-header">
+                    <h3>All Rankings</h3>
+                    <p>Based on officially confirmed weighted points</p>
+                </div>
+                <div id="all-rankings-list"></div>
+            </div>
+        </main>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
