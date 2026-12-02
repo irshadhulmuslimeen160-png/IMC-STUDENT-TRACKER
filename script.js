@@ -257,8 +257,12 @@ async function addNewClass() {
 }
 
 async function addNewStudent() {
-    const input = document.getElementById('new-student-input');
-    const stName = input.value.trim();
+    const nameInput = document.getElementById('new-student-input');
+    const parentInput = document.getElementById('new-parent-input');
+
+    const stName = nameInput.value.trim();
+    const pName = parentInput ? parentInput.value.trim() : "";
+
     if (!stName) return alert("കുട്ടിയുടെ പേര് നൽകുക!");
 
     const docId = `${selectedManageClass}_${stName}`.replace(/\s+/g, "_");
@@ -266,14 +270,43 @@ async function addNewStudent() {
         id: docId,
         name: stName,
         class: selectedManageClass,
-        parent: stName + "-ന്റെ രക്ഷിതാവ്"
+        parent: pName || (stName + "-ന്റെ രക്ഷിതാവ്")
     };
 
     studentsData.push(studentObj);
-    input.value = "";
+    nameInput.value = "";
+    if (parentInput) parentInput.value = "";
+
     saveLocalCache();
     renderAll();
     await upsertCloudDoc("imc_students", docId, studentObj);
+}
+
+async function editStudentParent(studentName) {
+    const target = studentsData.find(s => s.name === studentName && s.class === selectedManageClass)
+                || studentsData.find(s => s.name === studentName);
+    if (!target) return;
+
+    const currentParent = target.parent || "";
+    const updatedParent = prompt(`${target.name} എന്ന കുട്ടിയുടെ രക്ഷിതാവിന്റെ പേര് നൽകുക:`, currentParent);
+
+    if (updatedParent === null) return;
+
+    const cleanParent = updatedParent.trim();
+    if (!cleanParent) {
+        return alert("രക്ഷിതാവിന്റെ പേര് ശൂന്യമായിരിക്കരുത്!");
+    }
+
+    target.parent = cleanParent;
+    if (!target.id) {
+        target.id = `${target.class}_${target.name}`.replace(/\s+/g, "_");
+    }
+
+    saveLocalCache();
+    renderAll();
+    await upsertCloudDoc("imc_students", target.id, target);
+    alert("രക്ഷിതാവിന്റെ പേര് അപ്‌ഡേറ്റ് ചെയ്തു!");
+}
 }
 
 async function deleteStudent(studentName) {
@@ -637,17 +670,23 @@ function renderAll() {
     }).join('');
 
     const manageStudents = studentsData.filter(s => s.class === selectedManageClass);
-    document.getElementById('manage-student-list').innerHTML = manageStudents.length === 0
-        ? `<p style="color:#6b7280; font-size:0.9rem;">ഈ ക്ലാസ്സിൽ കുട്ടികളെ ചേർത്തിട്ടില്ല.</p>`
-        : manageStudents.map(st => `
-            <div class="manage-student-row">
-                <div class="rank-left">
-                    <div class="small-avatar">${getInitials(st.name)}</div>
-                    <strong>${st.name}</strong>
-                </div>
-                <button type="button" class="btn-delete-icon" onclick="deleteStudent('${st.name}')" title="Delete">🗑</button>
-            </div>
-        `).join('');
+            document.getElementById('manage-student-list').innerHTML = manageStudents.length === 0
+                ? `<p style="color:#6b7280; font-size:0.9rem;">ഈ ക്ലാസ്സിൽ കുട്ടികളെ ചേർത്തിട്ടില്ല.</p>`
+                : manageStudents.map(st => `
+                    <div class="manage-student-row">
+                        <div class="rank-left">
+                            <div class="small-avatar">${getInitials(st.name)}</div>
+                            <div>
+                                <strong>${st.name}</strong><br>
+                                <small style="color:#6b7280;">രക്ഷിതാവ്: ${st.parent || (st.name + "-ന്റെ രക്ഷിതാവ്")}</small>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button type="button" class="btn-secondary-outline" onclick="editStudentParent('${st.name.replace(/'/g, "\\'")}')" title="രക്ഷിതാവിന്റെ പേര് മാറ്റുക">✏️ എഡിറ്റ്</button>
+                            <button type="button" class="btn-delete-icon" onclick="deleteStudent('${st.name.replace(/'/g, "\\'")}')" title="Delete">🗑</button>
+                        </div>
+                    </div>
+                `).join('');
 
     document.getElementById('teacher-task-class-pills').innerHTML = classesList.map(cls => `
         <button type="button" class="class-btn ${cls === selectedTeacherTaskClass ? 'active' : ''}" onclick="selectTeacherTaskClass('${cls}')">${cls}</button>
